@@ -4,10 +4,18 @@
    "ts": 1797331621.48254,
    "symbol": "CLANKER",
    "test": true
+  },
+  "r8RGDh3Seubp9cZwj45mVXwCqGkmswKFEcVHcbnpump": {
+   "ts": 1797337296.3647294,
+   "symbol": "LUCI"
   }
  },
  "alert_times": [
-  1797331621.4825509
+  1797337296.3647316
  ],
- "checked": {}
+ "checked": {
+  "r8RGDh3Seubp9cZwj45mVXwCqGkmswKFEcVHcbnpump": 1797337293.8439322,
+  "DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump": 1797337294.5588717,
+  "9dx8gaSoreRFRWrpsPhgVd2GzpTdMyGco898fsD8pump": 1797337295.2741401
+ }
 }
