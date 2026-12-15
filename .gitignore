@@ -1,0 +1,7 @@
+scanner.log*
+daemon.out
+*.pid
+__pycache__/
+*.pyc
+samples/
+.env

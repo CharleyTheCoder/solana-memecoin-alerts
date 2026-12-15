@@ -1,0 +1,13 @@
+{
+ "alerted": {
+  "jnBQ9iMRbJDWWTTXQYGy6tsDMb3pqkrvtnC8xMjSRAY": {
+   "ts": 1797331621.48254,
+   "symbol": "CLANKER",
+   "test": true
+  }
+ },
+ "alert_times": [
+  1797331621.4825509
+ ],
+ "checked": {}
+}

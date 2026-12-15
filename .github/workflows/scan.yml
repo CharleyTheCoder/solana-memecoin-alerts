@@ -1,0 +1,68 @@
+name: Solana memecoin scan
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: solana-memecoin-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run one scan pass
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 scanner.py --once
+
+      - name: Keepalive heartbeat (once per UTC day)
+        run: |
+          today=$(date -u +%F)
+          if [ ! -f heartbeat.txt ] || ! grep -q "^$today" heartbeat.txt; then
+            echo "$today" > heartbeat.txt
+            echo "heartbeat updated to $today"
+          else
+            echo "heartbeat already current ($today)"
+          fi
+
+      - name: Commit state if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json heartbeat.txt
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+            exit 0
+          fi
+          git commit -m "Update scanner state [skip ci]"
+          for i in 1 2 3; do
+            if git push origin HEAD:${{ github.event.repository.default_branch }}; then
+              echo "State pushed."
+              exit 0
+            fi
+            echo "Push failed, rebasing and retrying..."
+            git pull --rebase origin ${{ github.event.repository.default_branch }}
+          done
+          echo "Could not push state."
+          exit 1

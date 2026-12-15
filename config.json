@@ -1,0 +1,38 @@
+{
+  "chain": "solana",
+  "poll_interval_seconds": 150,
+  "max_alerts_per_hour": 10,
+  "recheck_cooldown_minutes": 10,
+  "max_rugcheck_lookups_per_scan": 40,
+  "sources": {
+    "dexscreener_token_profiles_latest": true,
+    "dexscreener_token_boosts_latest": true,
+    "dexscreener_token_boosts_top": true,
+    "dexscreener_community_takeovers_latest": true,
+    "geckoterminal_trending_pools_1h": true,
+    "geckoterminal_new_pools_pages": 3
+  },
+  "filters": {
+    "max_pair_age_hours": 24,
+    "min_pair_age_minutes": 5,
+    "min_liquidity_usd": 20000,
+    "exclude_bonding_curve_pairs": true,
+    "require_mint_authority_revoked": true,
+    "require_freeze_authority_revoked": true,
+    "min_lp_locked_or_burned_pct": 90,
+    "max_top10_holders_pct": 30,
+    "exclude_pool_accounts_from_top10": true,
+    "reject_rugcheck_danger_risks": true,
+    "max_rugcheck_score_normalised": null,
+    "reject_if_rugged": true,
+    "volume": {
+      "min_h1_volume_usd": 10000,
+      "min_h1_txns": 50,
+      "min_buy_sell_ratio_h1": 1.2,
+      "min_m5_txns": 5,
+      "require_rising_activity": true,
+      "rising_activity_factor": 0.8
+    }
+  },
+  "telegram_chat_id_note": "chat id comes from the TELEGRAM_CHAT_ID secret/env; optional fallback key: telegram_chat_id"
+}
