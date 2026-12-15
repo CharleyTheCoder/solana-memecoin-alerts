@@ -1,0 +1,29 @@
+{
+ "version": 1,
+ "considered": {
+  "jnBQ9iMRbJDWWTTXQYGy6tsDMb3pqkrvtnC8xMjSRAY": {
+   "ts": 1797338071.0226288,
+   "symbol": "CLANKER",
+   "result": "pre-trader alert"
+  },
+  "r8RGDh3Seubp9cZwj45mVXwCqGkmswKFEcVHcbnpump": {
+   "ts": 1797338071.0226307,
+   "symbol": "LUCI",
+   "result": "pre-trader alert"
+  },
+  "Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump": {
+   "ts": 1797338071.0226314,
+   "symbol": "HAMX",
+   "result": "pre-trader alert"
+  }
+ },
+ "positions": {},
+ "history": [],
+ "daily": {},
+ "notices": {
+  "summary_day": "2026-12-15"
+ },
+ "pending": null,
+ "wallet": "5AwGtEvjnp9xNZvNYmx8M3Xd6HLZKsjxBQQoyDxGwkJs",
+ "created_ts": 1797338071.022632
+}
