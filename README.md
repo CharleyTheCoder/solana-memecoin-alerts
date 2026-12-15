@@ -1,6 +1,6 @@
 # Solana memecoin alerts (GitHub Actions)
 
-Alerts-only scanner for new Solana memecoins. **No trading, no wallets, no private keys.**
+Scanner for new Solana memecoins that sends Telegram alerts, plus an optional real-money auto-trader (`trader.py`, see "Auto-trader" below). The trading wallet key lives only in GitHub secrets, never in this repo.
 
 Every ~5 minutes GitHub Actions runs one scan pass (`python3 scanner.py --once`).
 Tokens that pass all filters and were never alerted before are sent to Telegram.
@@ -82,3 +82,45 @@ preceding 55 minutes of the hour.
 
 ## Alert format
 Token name + $SYMBOL, mint, A bold "🟢 Buy on Fomo" link (https://fomo.family/tokens/solana/{mint}, no referral code) right under the mint and again as the first link in the links row, plus a "🟢 Buy on Fomo" inline keyboard button. Then price, market cap / FDV, liquidity, pair age, 1h volume, 1h and 5m buy/sell counts, safety checks (mint/freeze revoked, LP locked %, top-10 %), RugCheck score, links to DexScreener / RugCheck / Solscan, and "Not financial advice, DYOR".
+
+## Auto-trader (real money)
+`trader.py --run` runs in the same Actions job right after the scan. It trades from a
+dedicated wallet whose secret key lives only in the `TRADER_PRIVATE_KEY` repo secret
+(never in this repo). Deposit SOL to the wallet's public address to fund it.
+
+- **Buys**: each token the scanner just alerted (alert < 30 min old, never considered
+  before, never bought twice), after these checks: freeze authority null and no risky
+  Token-2022 extensions (transfer fee/hook, permanent delegate...), a Jupiter buy quote
+  with price impact <= 5%, and a round-trip quote (buy then sell back) losing <= 15%
+  (honeypot / no-sell-route guard). Size 0.05 SOL, max 3 open positions, 0.02 SOL kept
+  for fees. A buy is skipped (not retried later) if the wallet is short; a low-balance
+  Telegram notice is sent at most once per UTC day.
+- **Exits** (checked every run with a Jupiter quote for selling the real held amount):
+  sell 50% at +50%, the rest at +100%, all at -30% (stop loss) or after 6 hours.
+  Empty token accounts are closed afterwards to recover their rent.
+- **Daily loss cap**: once net realized PnL for the UTC day reaches -0.3 SOL, no new buys
+  until the next UTC day (exits keep running).
+- **Execution**: Jupiter Swap API v1 (`https://lite-api.jup.ag/swap/v1/quote` and `/swap`;
+  `https://api.jup.ag/swap/v1` if a `JUPITER_API_KEY` secret is set), 12% slippage,
+  dynamic compute units, priority fee level `veryHigh` capped at 0.001 SOL. Transactions
+  are signed locally, sent to `https://api.mainnet-beta.solana.com` (or the
+  `SOLANA_RPC_URL` secret), and confirmed; actual SOL spent/received and tokens are read
+  from the confirmed transaction. A failed swap is retried once.
+- **State**: `trades.json` (positions, history, daily PnL), committed back each run.
+- **Telegram**: every buy/sell (amounts, price, PnL, reason TP1/TP2/SL/TIME, Solscan +
+  Fomo links), failures, and a daily summary when there is anything to report.
+- All numbers live under `trader` in `config.json`.
+
+### Controls
+| What | How |
+|---|---|
+| Stop new buys (keep managing exits) | `gh variable set TRADING_ENABLED --body false -R CharleyTheCoder/solana-memecoin-alerts` |
+| Resume buying | `gh variable set TRADING_ENABLED --body true -R CharleyTheCoder/solana-memecoin-alerts` |
+| Panic: sell everything every run | `gh variable set TRADING_ENABLED --body panic -R CharleyTheCoder/solana-memecoin-alerts` |
+| Sell all positions once | `gh workflow run trader-command.yml -f action=sell-all -R CharleyTheCoder/solana-memecoin-alerts` |
+| Sell all + withdraw all SOL | `gh workflow run trader-command.yml -f action=withdraw -f to_address=YOUR_SOL_ADDRESS -R CharleyTheCoder/solana-memecoin-alerts` |
+
+These can also be run from the repo's Actions tab ("Run workflow").
+
+Tests: `python3 -m unittest test_trader -v`. Safe API check (builds and simulates a
+BONK swap, never sends): `TRADER_PRIVATE_KEY=... python3 trader.py --test-build`.

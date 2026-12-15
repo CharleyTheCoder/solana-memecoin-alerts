@@ -1,0 +1,82 @@
+name: Trader command (sell-all / withdraw)
+
+# Queues a one-shot command in commands.json; the next scan run executes it
+# (so it never races with the trader), and this workflow kicks off that run now.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'sell-all = sell every position to SOL; withdraw = sell everything, then send all SOL to to_address'
+        required: true
+        type: choice
+        options:
+          - sell-all
+          - withdraw
+      to_address:
+        description: 'Solana address to send SOL to (withdraw only)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: trader-command
+  cancel-in-progress: false
+
+jobs:
+  queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Write commands.json
+        env:
+          ACTION: ${{ inputs.action }}
+          TO_ADDRESS: ${{ inputs.to_address }}
+        run: |
+          pip install base58 >/dev/null
+          python3 - <<'PY'
+          import json, os, sys, base58
+          action = os.environ["ACTION"].strip()
+          to = os.environ.get("TO_ADDRESS", "").strip()
+          cmd = {"action": action}
+          if action == "withdraw":
+              try:
+                  ok = len(base58.b58decode(to)) == 32
+              except Exception:
+                  ok = False
+              if not ok:
+                  sys.exit("to_address is not a valid Solana address")
+              cmd["to_address"] = to
+          elif action != "sell-all":
+              sys.exit("unknown action")
+          json.dump(cmd, open("commands.json", "w"))
+          print("queued", cmd)
+          PY
+
+      - name: Commit command
+        env:
+          ACTION: ${{ inputs.action }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add commands.json
+          git commit -m "Queue trader command: $ACTION [skip ci]"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:${{ github.event.repository.default_branch }}; then
+              echo "Command queued."; exit 0
+            fi
+            git pull --rebase origin ${{ github.event.repository.default_branch }}
+          done
+          exit 1
+
+      - name: Start a scan run now (executes the command)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run scan.yml --ref ${{ github.event.repository.default_branch }} -R ${{ github.repository }}

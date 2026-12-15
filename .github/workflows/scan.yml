@@ -15,7 +15,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,7 +36,19 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python3 scanner.py --once
 
+      - name: Auto-trader (buys new alerts, manages exits)
+        if: always()
+        env:
+          TRADER_PRIVATE_KEY: ${{ secrets.TRADER_PRIVATE_KEY }}
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
+          JUPITER_API_KEY: ${{ secrets.JUPITER_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TRADING_ENABLED: ${{ vars.TRADING_ENABLED }}
+        run: python3 trader.py --run
+
       - name: Keepalive heartbeat (once per UTC day)
+        if: always()
         run: |
           today=$(date -u +%F)
           if [ ! -f heartbeat.txt ] || ! grep -q "^$today" heartbeat.txt; then
@@ -47,10 +59,13 @@ jobs:
           fi
 
       - name: Commit state if changed
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add state.json heartbeat.txt
+          if [ -f trades.json ]; then git add trades.json; fi
+          git add -A commands.json 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No state changes to commit."
             exit 0

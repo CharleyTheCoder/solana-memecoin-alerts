@@ -34,5 +34,27 @@
       "rising_activity_factor": 0.8
     }
   },
-  "telegram_chat_id_note": "chat id comes from the TELEGRAM_CHAT_ID secret/env; optional fallback key: telegram_chat_id"
+  "telegram_chat_id_note": "chat id comes from the TELEGRAM_CHAT_ID secret/env; optional fallback key: telegram_chat_id",
+  "trader": {
+    "buy_size_sol": 0.05,
+    "max_open_positions": 3,
+    "fee_reserve_sol": 0.02,
+    "slippage_bps": 1200,
+    "max_price_impact_pct": 5.0,
+    "max_roundtrip_loss_pct": 15.0,
+    "take_profit_1_pct": 50.0,
+    "take_profit_1_sell_fraction": 0.5,
+    "take_profit_2_pct": 100.0,
+    "stop_loss_pct": -30.0,
+    "max_hold_hours": 6.0,
+    "daily_loss_cap_sol": 0.3,
+    "max_alert_age_minutes": 30,
+    "priority_level": "veryHigh",
+    "priority_fee_max_lamports": 1000000,
+    "confirm_timeout_seconds": 90,
+    "swap_attempts": 2,
+    "close_empty_token_accounts": true,
+    "daily_summary": true,
+    "history_limit": 1000
+  }
 }

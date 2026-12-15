@@ -5,3 +5,9 @@ __pycache__/
 *.pyc
 samples/
 .env
+
+# never commit wallet keys
+*keypair*.json
+id.json
+*secret*
+*.tmp
