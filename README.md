@@ -81,6 +81,4 @@ txns >= 5; and last-5-minute txns >= 0.8 x the average 5-minute txn count over t
 preceding 55 minutes of the hour.
 
 ## Alert format
-Token name + $SYMBOL, mint, price, market cap / FDV, liquidity, pair age, 1h volume,
-1h and 5m buy/sell counts, safety checks (mint/freeze revoked, LP locked %, top-10 %),
-RugCheck score, links to DexScreener / RugCheck / Solscan, and "Not financial advice, DYOR".
+Token name + $SYMBOL, mint, A bold "🟢 Buy on Fomo" link (https://fomo.family/tokens/solana/{mint}, no referral code) right under the mint and again as the first link in the links row, plus a "🟢 Buy on Fomo" inline keyboard button. Then price, market cap / FDV, liquidity, pair age, 1h volume, 1h and 5m buy/sell counts, safety checks (mint/freeze revoked, LP locked %, top-10 %), RugCheck score, links to DexScreener / RugCheck / Solscan, and "Not financial advice, DYOR".

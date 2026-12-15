@@ -306,7 +306,7 @@ def safety_checks(rep, pair_addr, f):
 
 
 # ---------------------------------------------------------------- telegram
-def tg_send(text, chat_id):
+def tg_send(text, chat_id, reply_markup=None):
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if not token:
         log.error("TELEGRAM_BOT_TOKEN not set in environment; cannot send")
@@ -314,8 +314,11 @@ def tg_send(text, chat_id):
     url = "https://api.telegram.org/bot" + token + "/sendMessage"
     for attempt in range(3):
         try:
-            r = requests.post(url, json={"chat_id": chat_id, "text": text, "parse_mode": "HTML",
-                                         "disable_web_page_preview": True}, timeout=20)
+            payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML",
+                       "disable_web_page_preview": True}
+            if reply_markup:
+                payload["reply_markup"] = reply_markup
+            r = requests.post(url, json=payload, timeout=20)
             try:
                 body = r.json()
             except ValueError:
@@ -364,6 +367,16 @@ def fmt_age(h):
     return "%.1fh" % h
 
 
+def fomo_url(mint):
+    """Fomo token page for a Solana mint (no referral code)."""
+    return "https://fomo.family/tokens/solana/" + str(mint)
+
+
+def fomo_keyboard(mint):
+    """Inline keyboard with a single 'Buy on Fomo' URL button."""
+    return {"inline_keyboard": [[{"text": "🟢 Buy on Fomo", "url": fomo_url(mint)}]]}
+
+
 def build_alert(c, header="🚨 <b>Solana memecoin alert</b>"):
     p = c["pair_obj"]
     i = c["info"]
@@ -378,6 +391,7 @@ def build_alert(c, header="🚨 <b>Solana memecoin alert</b>"):
         header,
         "<b>%s</b> ($%s)" % (name, sym),
         "Mint: <code>%s</code>" % html.escape(mint),
+        '<a href="%s"><b>🟢 Buy on Fomo</b></a>' % html.escape(fomo_url(mint)),
         "Price: %s" % fmt_price(p.get("priceUsd")),
         "Market cap: %s | FDV: %s" % (fmt_usd(mc) if mc else "n/a", fmt_usd(fdv) if fdv else "n/a"),
         "Liquidity: %s (%s)" % (fmt_usd(i["liquidity"]), html.escape(str(i["dex"]))),
@@ -393,7 +407,8 @@ def build_alert(c, header="🚨 <b>Solana memecoin alert</b>"):
         "RugCheck score: %s (normalised, lower = safer)" % s.get("score_norm")
         + ("; warnings: " + html.escape(", ".join(warns)) if warns else "; no danger risks"),
         "",
-        '<a href="https://dexscreener.com/solana/%s">DexScreener</a> | ' % html.escape(str(i["pair"]))
+        '<a href="%s"><b>🟢 Buy on Fomo</b></a> | ' % html.escape(fomo_url(mint))
+        + '<a href="https://dexscreener.com/solana/%s">DexScreener</a> | ' % html.escape(str(i["pair"]))
         + '<a href="https://rugcheck.xyz/tokens/%s">RugCheck</a> | ' % html.escape(mint)
         + '<a href="https://solscan.io/token/%s">Solscan</a>' % html.escape(mint),
         "",
@@ -546,7 +561,7 @@ def run_once(dry_run=False):
             held += 1
             log.info("hourly alert cap (%d) reached; holding %s %s for a later run", cap, c["symbol"], c["mint"])
             continue
-        if tg_send(build_alert(c), chat_id):
+        if tg_send(build_alert(c), chat_id, fomo_keyboard(c["mint"])):
             state["alerted"][c["mint"]] = {"ts": time.time(), "symbol": c["symbol"]}
             state["alert_times"].append(time.time())
             sent += 1
@@ -575,7 +590,8 @@ def send_test():
                      key=rank_key, reverse=True)
     if passing:
         c = passing[0]
-        ok = tg_send(build_alert(c, header="🧪 <b>TEST ALERT</b> (scanner test: best current candidate)"), chat_id)
+        ok = tg_send(build_alert(c, header="🧪 <b>TEST ALERT</b> (scanner test: best current candidate)"), chat_id,
+                     fomo_keyboard(c["mint"]))
         if ok:
             state["alerted"][c["mint"]] = {"ts": time.time(), "symbol": c["symbol"], "test": True}
             state["alert_times"].append(time.time())
