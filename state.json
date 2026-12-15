@@ -8,9 +8,16 @@
   "r8RGDh3Seubp9cZwj45mVXwCqGkmswKFEcVHcbnpump": {
    "ts": 1797337296.3647294,
    "symbol": "LUCI"
+  },
+  "Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump": {
+   "ts": 1797337256.3989334,
+   "symbol": "HAMX",
+   "source": "box-daemon"
   }
  },
  "alert_times": [
+  1797337256.3989522,
+  1797337258.1405392,
   1797337296.3647316
  ],
  "checked": {
